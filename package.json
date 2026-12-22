@@ -1,0 +1,31 @@
+{
+  "name": "gambito",
+  "version": "3.0.0",
+  "description": "PWA de estudo de repertórios e treino de tática de xadrez",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/service-worker.js",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.mjs && node tests/v3.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/dm-mono": "5.3.1",
+    "@mliebelt/pgn-parser": "1.5.0",
+    "chess.js": "1.4.0",
+    "cm-chessboard": "8.15.8",
+    "lucide": "1.94.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "vite": "8.4.4"
+  },
+  "private": true,
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  }
+}

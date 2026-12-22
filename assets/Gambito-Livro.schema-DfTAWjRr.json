@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gambito:book:1",
+  "title": "Livro do Gambito v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "title"],
+  "properties": {
+    "format": { "const": "gambito-book" },
+    "version": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "$ref": "#/$defs/nonEmpty" },
+    "author": { "type": "string" },
+    "description": { "type": "string" },
+    "chapters": { "type": "array", "items": { "$ref": "#/$defs/chapter" } },
+    "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } }
+  },
+  "anyOf": [
+    { "required": ["chapters"], "properties": { "chapters": { "minItems": 1 } } },
+    { "required": ["exercises"], "properties": { "exercises": { "minItems": 1 } } }
+  ],
+  "$defs": {
+    "nonEmpty": { "type": "string", "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
+    "fen": { "$ref": "#/$defs/nonEmpty", "description": "FEN padrão, com as seis partes. O aplicativo valida a posição." },
+    "line": { "type": "array", "items": { "$ref": "#/$defs/move" } },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["move"],
+      "properties": {
+        "move": { "$ref": "#/$defs/nonEmpty", "description": "SAN internacional, por exemplo Nf3 ou e8=Q+, ou UCI, por exemplo g1f3. A legalidade é validada." },
+        "comment": { "type": "string" },
+        "nags": { "type": "array", "items": { "type": "string", "pattern": "^\\$[0-9]{1,3}$" }, "uniqueItems": true },
+        "children": { "$ref": "#/$defs/line", "description": "Continuações a partir desta posição. A primeira é a linha principal." }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "category": { "enum": ["Aberturas", "Meio-jogo", "Finais"], "default": "Aberturas" },
+        "description": { "type": "string" },
+        "fen": { "$ref": "#/$defs/fen" },
+        "comment": { "type": "string" },
+        "result": { "enum": ["*", "1-0", "0-1", "1/2-1/2"] },
+        "tags": { "type": "object", "propertyNames": { "pattern": "^[A-Za-z0-9_]+$" }, "additionalProperties": { "type": "string" } },
+        "startPly": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "moves": { "$ref": "#/$defs/line", "description": "Primeiros lances possíveis, todos a partir da posição inicial." }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "fen", "prompt", "solution"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/nonEmpty" },
+        "fen": { "$ref": "#/$defs/fen" },
+        "prompt": { "$ref": "#/$defs/nonEmpty" },
+        "theme": { "type": "string" },
+        "hint": { "type": "string" },
+        "explanation": { "type": "string" },
+        "solution": { "$ref": "#/$defs/line", "minItems": 1, "description": "Lances de ambos os lados. A cor a jogar vem do FEN." }
+      }
+    }
+  }
+}

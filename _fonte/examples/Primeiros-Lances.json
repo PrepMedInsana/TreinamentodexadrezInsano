@@ -1,0 +1,115 @@
+{
+  "format": "gambito-book",
+  "version": 1,
+  "id": "primeiros-lances",
+  "title": "Primeiros lances",
+  "description": "Uma abertura e três posições para treinar cálculo.",
+  "chapters": [
+    {
+      "id": "siciliana-aberta",
+      "title": "Defesa Siciliana",
+      "description": "Estruturas e alternativas na Siciliana Aberta",
+      "category": "Aberturas",
+      "startPly": 6,
+      "tags": { "ECO": "B54", "Opening": "Sicilian Defense" },
+      "comment": "A Siciliana começa com 1.e4 c5. Compare como cada ordem de lances muda o controle do centro.",
+      "moves": [
+        {
+          "move": "e4",
+          "children": [
+            {
+              "move": "c5",
+              "comment": "As pretas lutam por d4 com o peão de c, criando uma estrutura assimétrica desde o primeiro lance.",
+              "children": [
+                {
+                  "move": "Nf3",
+                  "children": [
+                    {
+                      "move": "d6",
+                      "children": [
+                        {
+                          "move": "d4",
+                          "children": [
+                            {
+                              "move": "cxd4",
+                              "comment": "As pretas trocam o peão de c por um peão central. Depois de 4.Nxd4, as brancas ganham espaço para desenvolver as peças e as pretas ficam com a coluna c semiaberta.",
+                              "children": [
+                                {
+                                  "move": "Nxd4",
+                                  "children": [
+                                    {
+                                      "move": "Nf6",
+                                      "comment": "O cavalo pressiona e4 e convida 5.Nc3."
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        { "move": "Bb5+", "comment": "Moscou. O xeque força as pretas a decidir como desenvolver uma peça ou bloquear a diagonal." }
+                      ]
+                    },
+                    { "move": "Nc6", "comment": "Outra ordem para a Siciliana Aberta.", "children": [{ "move": "d4" }] }
+                  ]
+                },
+                {
+                  "move": "c3",
+                  "comment": "Variante Alapin. As brancas preparam d4 com apoio do peão de c.",
+                  "children": [
+                    { "move": "Nf6", "children": [{ "move": "e5", "children": [{ "move": "Nd5" }] }] },
+                    { "move": "d5", "children": [{ "move": "exd5", "children": [{ "move": "Qxd5" }] }] }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "id": "ultima-fileira",
+      "title": "Mate na última fileira",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+      "prompt": "Brancas jogam e dão mate em 1.",
+      "theme": "Última fileira",
+      "hint": "Os peões do próprio rei cobrem as casas de fuga.",
+      "explanation": "1.Re8# controla toda a oitava fileira. Os peões de f7, g7 e h7 impedem o rei preto de escapar pela sétima.",
+      "solution": [{ "move": "Re8#" }]
+    },
+    {
+      "id": "mate-abafado",
+      "title": "Mate abafado",
+      "fen": "5rk1/5Npp/4Q3/8/8/8/8/6K1 w - - 0 1",
+      "prompt": "Brancas jogam e dão mate em 3.",
+      "theme": "Xeque duplo e sacrifício",
+      "hint": "Mova o cavalo com xeque para abrir a diagonal da dama.",
+      "explanation": "1.Nh6+ é xeque duplo e força 1…Kh8. Depois de 2.Qg8+ Rxg8, a torre ocupa a única casa disponível ao rei. 3.Nf7# conclui o mate abafado.",
+      "solution": [{
+        "move": "Nh6+",
+        "children": [{ "move": "Kh8", "children": [{
+          "move": "Qg8+",
+          "children": [{ "move": "Rxg8", "children": [{ "move": "Nf7#" }] }]
+        }] }]
+      }]
+    },
+    {
+      "id": "garfo-cravada",
+      "title": "Garfo com cravada",
+      "fen": "6rk/5p1p/8/8/3n4/8/3Q1PPP/6K1 b - - 0 1",
+      "prompt": "Pretas jogam e ganham a dama.",
+      "theme": "Garfo de cavalo",
+      "hint": "Veja qual peão branco está cravado pela torre na coluna g.",
+      "explanation": "1…Nf3+ ataca o rei e a dama. O peão g2 está cravado pela torre em g8. Tanto 2.Kh1 quanto 2.Kf1 permitem 2…Nxd2.",
+      "solution": [{
+        "move": "Nf3+",
+        "children": [
+          { "move": "Kh1", "children": [{ "move": "Nxd2" }] },
+          { "move": "Kf1", "children": [{ "move": "Nxd2" }] }
+        ]
+      }]
+    }
+  ]
+}

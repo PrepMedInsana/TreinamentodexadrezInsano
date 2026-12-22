@@ -2,6 +2,35 @@
 
 O Gambito é um PWA estático em português. Use o tabuleiro para estudar uma partida, criar variantes e resolver exercícios com defesas automáticas. Os dados ficam no navegador ou na instalação em uso. A primeira abertura exige conexão.
 
+## [Zurique 1953 · 1ª rodada](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953)
+
+Abra **Biblioteca → Zurique 1953 · 1ª rodada** ou use o link acima. Na tela de estudo, toque no nome do livro para ver a lista. As setas ao lado dos jogadores trocam a partida. Cada uma mantém suas próprias variantes, notas e progresso.
+
+O capítulo corresponde às páginas impressas 24 a 40 da edição em espanhol de *Zurique 1953*, de David Bronstein. Gligoric folgou na rodada.
+
+| Partida | Brancas × Pretas | Resultado | Páginas |
+|---|---|---|---|
+| [1](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/1) | Szabo × Geller | 0–1 | 24–26 |
+| [2](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/2) | Najdorf × Reshevsky | ½–½ | 26–28 |
+| [3](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/3) | Petrosian × Keres | ½–½ | 28–30 |
+| [4](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/4) | Averbaj × Smyslov | ½–½ | 30–31 |
+| [5](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/5) | Taimanov × Bronstein | 0–1 | 31–34 |
+| [6](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/6) | Euwe × Kotov | 1–0 | 34–36 |
+| [7](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953/7) | Stahlberg × Boleslavsky | ½–½ | 36–40 |
+
+- **PT** mostra a tradução preparada para o app com a mesma notação internacional do tabuleiro. **ES** mostra o texto da edição espanhola. Use as setas na faixa do comentário para saltar entre os trechos. Um ponto verde identifica cada lance comentado na notação.
+- Em **Variantes deste comentário**, toque em um lance para analisá-lo e use **Voltar ao comentário** para retomar a partida. Em **Diagramas**, cada atalho reproduz uma posição impressa. As continuações analisadas depois dos empates das partidas 2 e 7 são variantes.
+- Três notas da edição do app explicam correções na notação das variantes das partidas 1 e 3 e a reconstrução de 15...Nxe5 na partida 5. As respectivas linhas principais seguem a partida registrada.
+- O livro é acrescentado uma vez a cada instalação, na categoria **Partidas**. Ele não entra na revisão espaçada. O backup JSON conserva os dois idiomas, as referências e as notas pessoais. O PGN contém a tradução, as notas e a árvore de lances.
+- Para carregar a atualização de uma instalação antiga, abra o site com internet, feche todas as abas e janelas do Gambito e abra-o de novo. Mantenha os dados do navegador.
+
+### Manutenção deste repositório
+
+A raiz continua pronta para publicação no Pages. A pasta [`_fonte`](_fonte) contém o projeto editável desta versão. Na pasta `_fonte`, use Node 24, `npm ci`, `npm test` e `npm run build`. Para atualizar a publicação do repositório, copie os arquivos gerados de `_fonte/dist/` para a raiz, preservando os outros arquivos, e confirme as alterações na `main`. O guia abaixo também descreve os pacotes independentes e as alternativas de hospedagem da versão anterior.
+
+O livro vem de [livros/zurique-1953.json](livros/zurique-1953.json). A cópia para futuras compilações está em `_fonte/public/livros/`. O campo opcional `source` de um capítulo ou lance inclui `es` (texto), `page` (páginas impressas), `editor` (nota editorial opcional) e `lines` (lista opcional de referências). Cada referência indica quantos meios-lances da linha principal precedem a variante em `from` e seus lances em `san`. A árvore de jogadas é validada antes da instalação.
+
+
 ## Se você já usa o Gambito 2
 
 1. Antes de atualizar, abra **Backup → Exportar backup (.json)**. No celular, entre por **Mais → Backup e instalação**. Guarde o arquivo fora do repositório.
@@ -121,7 +150,7 @@ O livro inicial **Primeiros lances** abre na **Defesa Siciliana**, depois de `1.
 - Os quatro controles levam ao início, ao lance anterior, ao próximo e ao fim. As setas esquerda e direita do teclado também navegam. O botão com setas verticais inverte o tabuleiro.
 - Selecione qualquer lance na notação ou nas variantes para carregar aquela posição. Um lance legal ausente da árvore cria um ramo. De volta à posição inicial, jogue `d4` para criar uma alternativa a `e4`. Jogue `d5`, volte um lance e jogue `Nf6` para criar uma subvariante. O símbolo de ramificação identifica lances pessoais.
 - O texto do livro aparece no painel neutro. Em **Minha nota**, crie, edite ou exclua sua anotação para a posição atual. A nota acompanha aquele caminho da árvore, inclusive quando uma transposição leva à mesma posição por outra ordem de lances.
-- **Concluir capítulo** marca a leitura. O botão **Concluído** desfaz a marca. O seletor de fase permite reclassificar cada capítulo em **Aberturas**, **Meio-jogo** ou **Finais**.
+- **Concluir capítulo** marca a leitura. O botão **Concluído** desfaz a marca. O seletor de fase permite reclassificar cada capítulo em **Aberturas**, **Meio-jogo**, **Finais** ou **Partidas**.
 - Em **Biblioteca**, escolha uma das duas listas e toque em um item. Clique no título do livro no alto da janela para trocar de livro. Também é possível abrir a lista pelo nome do livro acima do painel de análise.
 
 ### Exercícios
@@ -168,7 +197,7 @@ O navegador guarda os dados em IndexedDB, com armazenamento local alternativo se
 
 ## 5. Schema JSON oficial do livro
 
-O contrato completo está em [examples/Gambito-Livro.schema.json](examples/Gambito-Livro.schema.json), no padrão JSON Schema 2020-12. O [livro de demonstração](examples/Primeiros-Lances.json) inclui uma abertura, variantes, comentários e três exercícios. Ambos podem ser baixados em **Importar**.
+O contrato completo está em [examples/Gambito-Livro.schema.json](_fonte/examples/Gambito-Livro.schema.json), no padrão JSON Schema 2020-12. O [livro de demonstração](_fonte/examples/Primeiros-Lances.json) inclui uma abertura, variantes, comentários e três exercícios. Ambos podem ser baixados em **Importar**.
 
 | Objeto | Campos obrigatórios | Campos opcionais |
 | --- | --- | --- |
@@ -178,7 +207,7 @@ O contrato completo está em [examples/Gambito-Livro.schema.json](examples/Gambi
 | Lance | `move` em SAN internacional ou UCI | `comment`, `nags` e `children`, uma lista recursiva de lances |
 
 - `moves`, `solution` e `children` listam **alternativas na mesma posição**. A primeira é a principal. Para escrever uma sequência, coloque o próximo lance dentro de `children`. Não repita o mesmo lance na mesma posição.
-- `category` aceita `Aberturas`, `Meio-jogo` e `Finais`. O padrão é `Aberturas`. `startPly` é o número de meios-lances da linha principal exibidos ao entrar no capítulo. O padrão é zero. Quando maior que o comprimento da linha, a navegação para no último lance.
+- `category` aceita `Aberturas`, `Meio-jogo`, `Finais` e `Partidas`. O padrão é `Aberturas`. `startPly` é o número de meios-lances da linha principal exibidos ao entrar no capítulo. O padrão é zero. Quando maior que o comprimento da linha, a navegação para no último lance.
 - `comment` no capítulo trata da posição inicial. No lance trata da posição resultante. `nags` é uma lista de códigos PGN distintos como `["$1","$14"]`. `result` admite `*`, `1-0`, `0-1` e `1/2-1/2`. Os valores de `tags` são textos.
 - IDs podem usar letras sem acento, números, sublinhado e hífen, com 1 a 100 caracteres. Quando fornecidos, devem ser únicos dentro da respectiva lista. A importação gera um identificador local para a nova cópia do livro.
 - Sem `fen`, um capítulo usa a posição inicial do xadrez padrão. Em um exercício, a FEN define a cor do aluno. Informe os seis campos da FEN. A validação semântica adicional usa chess.js para percorrer cada ramo, rejeitar lances ilegais e detectar duplicatas após normalização.

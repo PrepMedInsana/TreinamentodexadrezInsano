@@ -72,14 +72,22 @@ function readSource(raw, label) {
     es: textValue(raw.es, label + ' · original', true),
     page: textValue(raw.page, label + ' · página', true),
     ...(raw.editor && { editor: textValue(raw.editor, label + ' · nota de edição') }),
-    ...(lines.length && { lines: lines.map((line) => {
-      requireValue(RECORD(line), label + ' · referência inválida.')
-      checkFields(line, bookSchema.$defs.reference, label)
-      const { from, san } = line
-      requireValue(Number.isInteger(from) && from >= 0 && Array.isArray(san) &&
-        san.length > 0 && from + san.length <= 600, label + ' · sequência inválida.')
-      return { from, san: san.map(move => textValue(move, label + ' · lance da variante', true)) }
-    }) }),
+    ...(lines.length && {
+      lines: lines.map((line) => {
+        requireValue(RECORD(line), label + ' · referência inválida.')
+        checkFields(line, bookSchema.$defs.reference, label)
+        const { from, san } = line
+        requireValue(
+          Number.isInteger(from) &&
+            from >= 0 &&
+            Array.isArray(san) &&
+            san.length > 0 &&
+            from + san.length <= 600,
+          label + ' · sequência inválida.',
+        )
+        return { from, san: san.map((move) => textValue(move, label + ' · lance da variante', true)) }
+      }),
+    }),
   }
 }
 
@@ -87,7 +95,7 @@ export function resolveLine(line, { from, san }) {
   const moves = []
   let parent = line[from]
   for (const move of san) {
-    const next = parent?.children.find(child => child.move === move)
+    const next = parent?.children.find((child) => child.move === move)
     if (!next) return []
     moves.push(next)
     parent = next
@@ -105,7 +113,7 @@ function positionNode(chess, source, path, move) {
     ply: path ? path.split('/').length : 0,
     children: [],
     comment: source.comment ?? '',
-    ...(source.source && {source:source.source}),
+    ...(source.source && { source: source.source }),
     note: source.note ?? '',
     nags: source.nags ?? [],
     personal: source.personal === true,
@@ -218,6 +226,14 @@ function readChapter(raw, i, privateFields) {
     tracking: privateFields ? readTracking(raw.tracking) : undefined,
     repertoire: privateFields ? readSchedule(raw.repertoire) : undefined,
     studied: privateFields && raw.studied === true,
+    ...(privateFields &&
+    typeof raw.bookmark?.path === 'string' &&
+    raw.bookmark.path.length < 3601 &&
+    typeof raw.bookmark.at === 'string' &&
+    Number.isFinite(Date.parse(raw.bookmark.at)) &&
+    getNode(root, raw.bookmark.path)
+      ? { bookmark: { path: raw.bookmark.path, at: raw.bookmark.at } }
+      : {}),
     root,
   }
 }
@@ -335,6 +351,7 @@ export function writeBook(book) {
       tracking: chapter.tracking,
       repertoire: chapter.repertoire,
       studied: chapter.studied,
+      ...(chapter.bookmark && { bookmark: chapter.bookmark }),
       moves: chapter.root.children.map(writeNode),
     })),
     exercises: book.exercises.map((exercise) => ({
@@ -478,16 +495,22 @@ export function importPgn(source, title, group = 'Aberturas') {
   const chapters = games.map((game, i) => {
     const tags = Object.fromEntries(
       Object.entries(game.tags ?? {}).flatMap(([key, data]) => {
-        const value = key === 'PlyCount' && typeof data === 'number' ? String(data) : typeof data === 'object' ? data?.value : data
+        const value =
+          key === 'PlyCount' && typeof data === 'number'
+            ? String(data)
+            : typeof data === 'object'
+              ? data?.value
+              : data
         return key !== 'messages' && typeof value === 'string' ? [[key, value]] : []
       }),
     )
-    const event = tags.Event
+    const event = tags.Event && tags.Event !== '?' ? tags.Event : ''
     const players = [tags.White, tags.Black].filter((value) => value && value !== '?').join(' × ')
     const moves = []
     convertLine(game.moves, moves)
     return {
-      title: event && event !== '?' ? event : players || 'Partida ' + (i + 1),
+      title: (group === 'Partidas' && players) || event || players || 'Partida ' + (i + 1),
+      description: group === 'Partidas' ? tags.Opening || (players && event) || '' : '',
       category: categories.includes(tags.GambitoCategory) ? tags.GambitoCategory : group,
       fen: tags.FEN,
       tags,

@@ -24,7 +24,8 @@ import {
   readBackup,
   readBook,
 } from './chess-data.js'
-import { changeState, observeState, readState } from './storage.js'
+import { accountControls } from './account.js'
+import { changeState, observeState, readState, profile } from './storage.js'
 import { pending, study, touch, record } from './progress.js'
 import { makeBoard } from './board.js'
 import {
@@ -81,6 +82,7 @@ const side = (node) => node.fen.split(' ')[1]
 const parentPath = (path) => path.split('/').slice(0, -1).join('/')
 
 const api = {
+  member: Boolean(profile),
   book,
   books: () => state.books,
   mode: () => mode,
@@ -116,6 +118,30 @@ const api = {
   },
 }
 const lab = new Lab(api)
+const cloud = accountControls({
+  ...api,
+  state: () => state,
+  flush: () => serial,
+  commit: save,
+  canApply: () =>
+    !lab.session &&
+    !(dialog.open && dialog.querySelector('form')) &&
+    !(mode === 'exercise' && attempt?.phase === 'defending'),
+  onMerge: () => {
+    if (
+      !content() ||
+      (mode === 'study' && !getNode(chapter().root, cursor)) ||
+      (mode === 'exercise' && (!attempt || !getNode(exercise().root, attempt.path)))
+    ) {
+      filter = false
+      mode = book().chapters.length || !book().exercises.length ? 'study' : 'exercise'
+      selectBookContent()
+    }
+    render()
+    if (dialog.open && $('#sidebar') && !$('#library-search')?.value) browseDialog()
+    else if (dialog.open && $('#book-list') && !$('#library-search')?.value) booksDialog()
+  },
+})
 
 function startExercise(current) {
   lab.stop()
@@ -132,10 +158,14 @@ function startExercise(current) {
   flipped = current ? side(current.root) === 'b' : false
 }
 
-function startChapter(current) {
+function startChapter(current, resume = Boolean(profile)) {
   lab.stop()
   visitPending = true
-  cursor = current ? (mainLine(current.root, current.startPly).at(-1)?.path ?? '') : ''
+  cursor = current
+    ? ((resume ? current.bookmark?.path : undefined) ??
+      mainLine(current.root, current.startPly).at(-1)?.path ??
+      '')
+    : ''
   forward = cursor
   flipped = false
 }
@@ -149,7 +179,11 @@ function selectBookContent() {
 
 function getStudyNext(current, node) {
   const preferred = pathNodes(current.root, forward)[node.ply]
-  return preferred?.path.startsWith(node.path ? node.path + '/' : '') ? preferred : node.gameEnd ? undefined : node.children[0]
+  return preferred?.path.startsWith(node.path ? node.path + '/' : '')
+    ? preferred
+    : node.gameEnd
+      ? undefined
+      : node.children[0]
 }
 
 function solvedSequence(current) {
@@ -217,6 +251,7 @@ function render() {
     showProgress ? 'progress' : mode,
     library.exercises.filter(pending).length,
   )
+  cloud.paint()
   $('#theme-action').innerHTML = themeButton(state.preferences.theme)
   $('#play-grid').hidden = showProgress || !current
   $('#dashboard').hidden = !showProgress
@@ -304,9 +339,10 @@ function notify(message, tone = '') {
   )
 }
 
-function save(mutate) {
+function save(mutate, options) {
   const task = serial.then(async () => {
-    state = await changeState(mutate)
+    state = await changeState(mutate, options)
+    if (!options?.system) cloud.changed()
     return state
   })
   serial = task.catch(() => {})
@@ -333,7 +369,12 @@ function trackStudy() {
   const path = cursor
   const visit = visitPending
   visitPending = false
-  void updateItem((item) => study(item, getNode(item.root, path), visit)).then(() => render(), handleError)
+  void updateItem((item) => {
+    const node = getNode(item.root, path)
+    if (!node) return
+    study(item, node, visit)
+    item.bookmark = { path, at: item.tracking.last }
+  }).then(() => render(), handleError)
 }
 
 function trackOpening() {
@@ -367,11 +408,11 @@ function modeTo(target) {
   if (switched || (mode === 'study' && visitPending)) trackOpening()
 }
 
-function selectItem(id) {
+function selectItem(id, resume) {
   showProgress = false
   if (mode === 'study') {
     chapterId = id
-    startChapter(chapter())
+    startChapter(chapter(), resume)
   } else {
     exerciseId = id
     startExercise(exercise())
@@ -695,7 +736,7 @@ function confirmDialog(title, description, label, callback) {
 }
 
 function browseDialog() {
-  showDialog('Biblioteca', sidebar(book(), mode, content()?.id, filter, findEdition(state)))
+  showDialog('Biblioteca', sidebar(book(), mode, content()?.id, filter, findEdition(state), state.books))
 }
 
 function categoryDialog() {
@@ -721,6 +762,7 @@ function moreDialog() {
   showDialog(
     'Mais opções',
     '<div class="dialog-options">' +
+      cloud.menu() +
       button('editor', 'Editor de posições', 'Pencil', 'secondary') +
       button('import', 'Importar', 'Upload', 'secondary') +
       button('settings', 'Backup e instalação', 'HardDrive', 'secondary') +
@@ -738,7 +780,8 @@ function moreDialog() {
 function booksDialog() {
   showDialog(
     'Livros e repertórios',
-    (state.books.length > 1 ? librarySearch('Buscar livro ou autor') : '') +
+    '<span id="book-list" hidden></span>' +
+      (state.books.length > 1 ? librarySearch('Buscar livro ou autor') : '') +
       '<div class="dialog-options">' +
       state.books
         .map(
@@ -767,7 +810,7 @@ async function readFile(file, limit = MAX_BYTES) {
   return file.text()
 }
 
-function importDialog() {
+function importDialog(appendGames = false) {
   showDialog(
     'Importar livro',
     `<form id="import-form">
@@ -790,6 +833,12 @@ function importDialog() {
   </form>`,
     'Cada partida PGN vira um capítulo, com lances, comentários e variantes.',
   )
+  if (appendGames) {
+    $('#import-target').value = 'append'
+    $('#import-format').value = 'pgn'
+    $('#import-group').value = 'Partidas'
+    $('#dialog-title').textContent = 'Adicionar partidas PGN'
+  }
   handleForm('#import-form', async () => {
     const file = $('#import-file').files[0]
     const pasted = $('#import-text').value.trim()
@@ -867,11 +916,12 @@ function settingsDialog() {
   showDialog(
     'Backup e instalação',
     `<div class="dialog-options">
+    ${cloud.menu()}
     <button class="dialog-option" data-action="export-backup" type="button">${icon('Download')}<span><strong>Exportar backup (.json)</strong><small>Livros, variantes, notas e desempenho</small></span>${icon('ChevronRight')}</button>
-    <button class="dialog-option" data-action="restore" type="button">${icon('Upload')}<span><strong>Importar backup (.json)</strong><small>Substitui os dados deste dispositivo</small></span>${icon('ChevronRight')}</button>
+    <button class="dialog-option" data-action="restore" type="button">${icon('Upload')}<span><strong>Importar backup (.json)</strong><small>${profile ? 'Substitui a biblioteca da conta em todos os aparelhos' : 'Substitui os dados deste dispositivo'}</small></span>${icon('ChevronRight')}</button>
     <button class="dialog-option" data-action="install" type="button">${icon('Plus')}<span><strong>Instalar aplicativo</strong><small>${offline}</small></span>${icon('ChevronRight')}</button>
   </div>`,
-    'Para transferir a biblioteca, exporte no primeiro dispositivo e restaure no segundo.',
+    'Use a mesma conta nos seus aparelhos. O backup manual continua disponível com ou sem login.',
   )
 }
 
@@ -889,10 +939,13 @@ function restoreDialog() {
     const raw = await readFile($('#backup-file').files[0], Infinity)
     const restored = readBackup(parseJson(raw))
     confirmDialog(
-      'Substituir a biblioteca local?',
+      profile ? 'Substituir a biblioteca da conta?' : 'Substituir a biblioteca local?',
       'O backup contém ' +
         restored.books.length +
-        ' livro(s). Os dados atuais deste dispositivo serão substituídos.',
+        ' livro(s). Os dados atuais deste dispositivo serão substituídos.' +
+        (profile
+          ? ' A substituição será sincronizada com os outros aparelhos desta conta. Exporte o backup atual antes de continuar.'
+          : ''),
       'Restaurar agora',
       async () => {
         const install = await prepareEdition(restored).catch(handleError)
@@ -967,6 +1020,8 @@ function requireDialogAction(action, trigger) {
   const actions = {
     ...libraryActions(api, trigger),
     ...lab.actions(trigger),
+    ...cloud.actions,
+    'append-pgn': () => importDialog(true),
     due: async () => {
       const row = trigger.dataset
       if (book().id !== row.book) {
@@ -1012,7 +1067,7 @@ function requireDialogAction(action, trigger) {
         })
         selectBookContent()
       }
-      selectItem(target.id)
+      selectItem(target.id, target.resume ? true : undefined)
     },
     exercise: () => modeTo('exercise'),
     item: () => selectItem(trigger.dataset.id),
@@ -1076,13 +1131,21 @@ function requireDialogAction(action, trigger) {
     'read-full': () => {
       const reader = $('.edition-reader')
       const subtitle = chapter().title + ' · ' + reader.querySelector('.edition-nav div').textContent.trim()
-      showDialog('Comentário do livro',
-        '<div class="reading-view">' + reader.querySelector('.edition-body').innerHTML + '</div>' +
-        '<div class="dialog-actions">' + button('close','Voltar ao tabuleiro','ArrowLeft','primary') + '</div>',
-        escape(subtitle))
+      showDialog(
+        'Comentário do livro',
+        '<div class="reading-view">' +
+          reader.querySelector('.edition-body').innerHTML +
+          '</div>' +
+          '<div class="dialog-actions">' +
+          button('close', 'Voltar ao tabuleiro', 'ArrowLeft', 'primary') +
+          '</div>',
+        escape(subtitle),
+      )
     },
     'book-locale': async () => {
-      await save((latest) => { latest.preferences.bookLanguage = trigger.dataset.lang === 'es' ? 'es' : 'pt' })
+      await save((latest) => {
+        latest.preferences.bookLanguage = trigger.dataset.lang === 'es' ? 'es' : 'pt'
+      })
       render()
     },
     move: () => {
@@ -1092,7 +1155,7 @@ function requireDialogAction(action, trigger) {
       if (trigger.dataset.go === 'diagram' || trigger.dataset.go === 'jump') {
         const panel = $('.analysis')
         if (panel.scrollHeight > panel.clientHeight) panel.scrollTop = 0
-        if ($('#board').getBoundingClientRect().top < 0) window.scrollTo(0,0)
+        if ($('#board').getBoundingClientRect().top < 0) window.scrollTo(0, 0)
       }
       trackStudy()
     },
@@ -1199,7 +1262,17 @@ offlineStatus()
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker
     .register(new URL('sw.js', document.baseURI))
-    .then(() => navigator.serviceWorker.ready)
+    .then((registration) => {
+      const inform = () => notify('Atualização pronta. Feche todas as janelas do Gambito e abra de novo.')
+      if (registration.waiting) inform()
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing
+        worker?.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) inform()
+        })
+      })
+      return navigator.serviceWorker.ready
+    })
     .then(() => {
       offlineReady = true
       offlineStatus()
@@ -1213,6 +1286,7 @@ observeState(() => {
       if (!state) return
       const previousId = book().id
       state = await readState()
+      if (profile && state.cloud.dirty) cloud.changed()
       if (lab.session) lab.stop()
       if (
         book().id !== previousId ||
@@ -1244,7 +1318,7 @@ async function loadShelf() {
     mode = 'study'
     selectBookContent()
     const id = 'zurique-1953-r1-p' + (link[1] || 1)
-    if (book().chapters.some(c => c.id === id)) {
+    if (book().chapters.some((c) => c.id === id)) {
       chapterId = id
       startChapter(chapter())
     }
@@ -1260,7 +1334,16 @@ async function loadShelf() {
 try {
   state = await readState()
   await loadShelf()
+  cloud.start()
+  if (location.hash === '#conta') {
+    history.replaceState(null, '', location.pathname + location.search)
+    cloud.actions.account()
+  }
   window.addEventListener('hashchange', () => {
+    if (location.hash === '#conta') {
+      history.replaceState(null, '', location.pathname + location.search)
+      cloud.actions.account()
+    }
     if (location.hash.startsWith('#zurique-1953')) loadShelf().catch(handleError)
   })
 } catch (error) {

@@ -94,10 +94,27 @@ export function libraryActions(api, trigger) {
   function editChapter(item) {
     const selected = api.chapterId() === item.id ? api.cursor() : ''
     const node = getNode(item.root, selected)
+    const game = item.category === 'Partidas'
     showDialog(
-      'Editar capítulo',
+      game ? 'Editar partida' : 'Editar capítulo',
       `<form id="manage-form">${field('Título', 'title', item.title, true)}
       <label>Fase<select name="category">${categories.map((c) => '<option ' + (item.category === c ? 'selected' : '') + '>' + c + '</option>').join('')}</select></label>
+      ${
+        game
+          ? `${field('Brancas', 'white', item.tags.White)}${field('Pretas', 'black', item.tags.Black)}
+      <label>Resultado<select name="result">${[
+        ['*', 'Em aberto'],
+        ['1-0', '1–0'],
+        ['0-1', '0–1'],
+        ['1/2-1/2', '½–½'],
+      ]
+        .map(
+          ([value, label]) =>
+            `<option value="${value}" ${item.result === value ? 'selected' : ''}>${label}</option>`,
+        )
+        .join('')}</select></label>`
+          : ''
+      }
       <label>Descrição<textarea name="description">${escape(item.description)}</textarea></label>
       <label>Comentário do livro · ${escape(node.move || 'Posição inicial')}<textarea name="comment">${escape(node.comment)}</textarea></label>
       <label>Meios-lances ao abrir<input type="number" min="0" max="600" name="startPly" value="${item.startPly}" required></label>${buttons}</form>`,
@@ -112,7 +129,15 @@ export function libraryActions(api, trigger) {
           description: data.description,
           startPly: Number(data.startPly),
         })
-        target.tags.Event = data.title
+        if (game) {
+          Object.assign(target.tags, {
+            White: data.white || '?',
+            Black: data.black || '?',
+            Result: data.result,
+          })
+          if (target.tags.Opening === item.description) target.tags.Opening = data.description
+          target.result = data.result
+        } else target.tags.Event = data.title
       })
       render()
       manage('chapters')
@@ -131,7 +156,9 @@ export function libraryActions(api, trigger) {
         : 'O conteúdo, as notas e o progresso deste item serão removidos.'
     confirmDialog(
       'Excluir ' + escape(item.title) + '?',
-      prompt + ' Exporte um backup se precisar de uma cópia.',
+      prompt +
+        (api.member ? ' A exclusão será sincronizada entre os aparelhos desta conta.' : '') +
+        ' Exporte um backup se precisar de uma cópia.',
       'Confirmar exclusão',
       async () => {
         await save((state) => {
@@ -162,6 +189,7 @@ export function libraryActions(api, trigger) {
   return {
     'new-book': () => editBook(),
     editor: () => positionDialog(api, { fen: api.currentFen() }),
+    'new-game': () => positionDialog(api, { gameMode: true, fen: DEFAULT_FEN }),
     'new-chapter': () => positionDialog(api, { fen: DEFAULT_FEN }),
     'new-exercise': () => positionDialog(api, { exercise: true, fen: api.currentFen() }),
     manage: () => manage(kind || (api.mode() === 'study' ? 'chapters' : 'exercises')),

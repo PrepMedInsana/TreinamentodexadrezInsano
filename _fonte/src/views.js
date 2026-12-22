@@ -3,6 +3,9 @@ import { illustration as art } from './art.js'
 import { categories } from './chess-data.js'
 import { dateLabel, tracking, status, lines, pending, summary, dayKey } from './progress.js'
 import {
+  Cloud,
+  RefreshCw,
+  LogOut,
   ChartNoAxesCombined,
   Clock,
   List,
@@ -48,6 +51,9 @@ import {
 import { mainLine, moveNumber, resolveLine } from './chess-data.js'
 
 const icons = {
+  Cloud,
+  RefreshCw,
+  LogOut,
   ChartNoAxesCombined,
   Clock,
   List,
@@ -162,6 +168,7 @@ export function shell() {
   return `<aside class="sidebar">
     <button class="brand" data-action="study" aria-label="Gambito, estudo">${art('pawn')}Gambito</button>
     <nav id="mode-navigation" aria-label="Treinamento"></nav>
+    <button class="nav-link nav-account" data-action="account" aria-label="Conta e sincronização">${art('account')}<span>Conta<small data-cloud-state>Somente neste aparelho</small></span></button>
     <footer class="side-foot">
       <button class="install-link" data-action="install">${icon('Download')}Instalar app</button>
       <div><div id="offline-status"></div><div id="theme-action"></div></div>
@@ -208,7 +215,8 @@ export function topNav(mode, errorCount) {
     ${art(action)}<span>${name}</span>${action === 'exercise' && errorCount ? '<b class="counter" aria-hidden="true">' + errorCount + '</b>' : ''}
   </button>`,
       )
-      .join('') + `<button data-action="more" class="nav-link nav-more">${icon('Ellipsis')}Mais</button>`
+      .join('') +
+    `<button data-action="more" class="nav-link nav-more">${icon('Ellipsis')}Mais<i data-cloud-dot></i></button>`
   )
 }
 
@@ -248,7 +256,13 @@ export function librarySearch(placeholder) {
   return `<input type="search" id="library-search" aria-label="${placeholder}" placeholder="${placeholder}" autocomplete="off"><p id="no-match" class="muted" role="status" hidden>Nenhum resultado.</p>`
 }
 
-export function sidebar(book, mode, activeId, filter, edition) {
+export function sidebar(book, mode, activeId, filter, edition, books = [book]) {
+  const last = books
+    .flatMap((b) => b.chapters.filter((ch) => ch.bookmark?.path).map((ch) => ({ book: b, item: ch })))
+    .sort((a, b) => b.item.bookmark.at.localeCompare(a.item.bookmark.at))[0]
+  const resume = last
+    ? `<button type="button" class="resume-study" data-resume="1" data-action="jump" data-mode="study" data-book="${escape(last.book.id)}" data-id="${escape(last.item.id)}">${icon('BookOpen')}<span><strong>Continuar de onde parei</strong><small>${escape(last.book.title)} · ${escape(last.item.title)}</small></span>${icon('ChevronRight')}</button>`
+    : ''
   const round = book.id === edition?.id
   const exercises = mode === 'exercise'
   const options = (items) =>
@@ -257,7 +271,7 @@ export function sidebar(book, mode, activeId, filter, edition) {
         (
           item,
         ) => `<button type="button" class="entry" data-index-terms="${escape([item.category, item.theme, item.description].filter(Boolean).join(' '))}" data-action="item" data-id="${escape(item.id)}" aria-current="${item.id === activeId}">
-      <span><strong>${item.tags?.GambitoGame ? escape(item.tags.GambitoGame) + '. ' : ''}${escape(item.title)}</strong>${item.tags?.GambitoGame ? `<small class="game-result">${gameLabel(item.result)} · ${escape(item.description)}</small>` : ''}<small>${meta(item)}</small></span>
+      <span><strong>${item.tags?.GambitoGame ? escape(item.tags.GambitoGame) + '. ' : ''}${escape(item.title)}</strong>${item.category === 'Partidas' ? `<small class="game-result">${item.result === '*' ? 'Em aberto' : gameLabel(item.result)}${item.description ? ' · ' + escape(item.description) : ''}</small>` : ''}<small>${meta(item)}</small></span>
       <span class="state-text">${labelFor(item)}</span>
     </button>`,
       )
@@ -265,17 +279,29 @@ export function sidebar(book, mode, activeId, filter, edition) {
   const groups = categories
     .map((cat) => {
       const chapters = book.chapters.filter((item) => (item.category ?? 'Aberturas') === cat)
-      return chapters.length ? `<h3>${round && cat === 'Partidas' ? '1ª rodada · ' + chapters.length + ' partidas' : cat}</h3>${options(chapters)}` : ''
+      if (round && cat === 'Partidas') {
+        const games = chapters.filter((ch) => ch.tags?.GambitoBook === 'zurique-1953')
+        const extra = chapters.filter((ch) => ch.tags?.GambitoBook !== 'zurique-1953')
+        return (
+          (games.length ? `<h3>1ª rodada · ${games.length} partidas</h3>${options(games)}` : '') +
+          (extra.length ? `<h3>Minhas partidas</h3>${options(extra)}` : '')
+        )
+      }
+      return chapters.length ? `<h3>${cat}</h3>${options(chapters)}` : ''
     })
     .join('')
   const list = exercises ? options(book.exercises.filter((item) => !filter || pending(item))) : groups
   return `<div class="library-drawer" id="sidebar">
     ${bookPicker(book)}
+    ${!exercises ? resume : ''}
     ${edition && !round ? `<button type="button" class="shelf-link" data-action="choose-book" data-id="${escape(edition.id)}">${icon('BookOpen')} <span>${escape(edition.title)} · 1ª rodada</span> ${icon('ChevronRight')}</button>` : ''}
     ${round && !exercises ? `<p class="round-meta">${escape(book.description)}</p>` : ''}
-    <div class="manager-bar">
+    <div class="manager-bar create-grid">
+    ${button('new-game', 'Partida', 'Plus', 'mini')}
+    ${button('new-exercise', 'Exercício', 'Plus', 'mini')}
+    ${button('append-pgn', 'PGN', 'Upload', 'mini')}
     ${button('new-book', 'Novo livro', 'Plus', 'mini')}
-    ${button(exercises ? 'new-exercise' : 'new-chapter', exercises ? 'Exercício' : 'Capítulo', 'Plus', 'mini')}
+    ${button('new-chapter', 'Capítulo', 'Plus', 'mini')}
     ${button('manage', 'Organizar', 'Settings2', 'mini')}</div>
     <div class="toggle-row">
       ${button('list-study', 'Capítulos', 'BookOpen', !exercises ? 'active' : '')}
@@ -290,19 +316,27 @@ export function sidebar(book, mode, activeId, filter, edition) {
 
 export function chapterHeader(book, mode, item, filter) {
   const study = mode === 'study'
-  const list = study ? book.chapters : book.exercises
+  const game = study && (item.category === 'Partidas' || item.tags?.GambitoGame)
+  const list = !study
+    ? book.exercises
+    : game
+      ? book.chapters.filter((c) => c.category === 'Partidas' || c.tags?.GambitoGame)
+      : book.chapters
   const number = list.indexOf(item) + 1
-  const game = study && item.tags?.GambitoGame
-  const hint = study ? game ? 'Partida' : 'Capítulo' : 'Exercício'
+  const hint = study ? (game ? 'Partida' : 'Capítulo') : 'Exercício'
   const sibling = (offset, name, glyph) => {
-    const target = list[number-1+offset]
+    const target = list[number - 1 + offset]
     return iconButton('item', name, glyph, target ? 'data-id="' + escape(target.id) + '"' : 'disabled')
   }
   return `<button class="crumb" data-action="browse" title="Escolher livro ou ${hint.toLowerCase()}">
     <span>${escape(book.title)}</span> ${icon('ChevronRight')} ${hint} ${number} de ${list.length} ${icon('ChevronDown')}
     </button>
-    ${game ? `<div class="title match-title">${sibling(-1,'Partida anterior','ChevronLeft')}<h1>${escape(item.title)}</h1>${sibling(1,'Próxima partida','ChevronRight')}</div>
-    <div class="match-info">${escape(item.description)} · <strong>${gameLabel(item.result)}</strong></div>` : `<div class="title">${art(mode)}<h1>${escape(item.title)}</h1></div>`}
+    ${
+      game
+        ? `<div class="title match-title">${sibling(-1, 'Partida anterior', 'ChevronLeft')}<h1>${escape(item.title)}</h1>${sibling(1, 'Próxima partida', 'ChevronRight')}</div>
+    <div class="match-info">${escape(item.description || item.tags?.Opening || 'Partida')} · <strong>${item.result === '*' ? 'Em aberto' : gameLabel(item.result)}</strong></div>`
+        : `<div class="title">${art(mode)}<h1>${escape(item.title)}</h1></div>`
+    }
     <div class="subtitle">${study ? `<button class="category" data-action="category">${escape(item.category ?? 'Aberturas')} ${icon('ChevronDown')}</button><span>·</span><span class="state-text">${status(item)}</span>` : escape(item.theme || 'Treino de cálculo')}</div>
     ${study ? '' : reviewFilter(filter, book)}`
 }
@@ -404,14 +438,18 @@ function notation(chapter, selected) {
     )
     .join('')
   const variants = variationLines(chapter.root, selected)
-  const diagrams = (chapter.tags?.GambitoDiagrams || '').split(',').slice(0,32).map(pair => {
-    if (!/^\d{1,3}:\d{1,4}$/.test(pair)) return ''
-    const [ply, page] = pair.split(':').map(Number)
-    const position = line[ply-1]
-    if (!position) return ''
-    const name = moveNumber(line[ply-2] ?? chapter.root) + position.move
-    return `<button type="button" data-action="move" data-go="diagram" data-path="${position.path}" aria-current="${position.path===selected}" title="Diagrama da página ${page}" aria-label="Diagrama da página ${page}, ${escape(name)}">${escape(name)}</button>`
-  }).join('')
+  const diagrams = (chapter.tags?.GambitoDiagrams || '')
+    .split(',')
+    .slice(0, 32)
+    .map((pair) => {
+      if (!/^\d{1,3}:\d{1,4}$/.test(pair)) return ''
+      const [ply, page] = pair.split(':').map(Number)
+      const position = line[ply - 1]
+      if (!position) return ''
+      const name = moveNumber(line[ply - 2] ?? chapter.root) + position.move
+      return `<button type="button" data-action="move" data-go="diagram" data-path="${position.path}" aria-current="${position.path === selected}" title="Diagrama da página ${page}" aria-label="Diagrama da página ${page}, ${escape(name)}">${escape(name)}</button>`
+    })
+    .join('')
   return `<section class="panel notation-panel" aria-label="Árvore de variantes">
     <header class="panel-heading"><h2>${icon('ListTree')} Notação</h2>${button('first', 'Início', 'SkipBack', 'inline start-button', 'aria-current="' + !selected + '"')}</header>
     ${diagrams ? `<div class="diagram-links"><span>Diagramas</span>${diagrams}</div>` : ''}
@@ -446,24 +484,28 @@ function privateComment(note) {
   </section>`
 }
 
-
-const gameLabel = result => ({'1/2-1/2':'½–½','0-1':'0–1','1-0':'1–0'})[result] || '∗'
+const gameLabel = (result) => ({ '1/2-1/2': '½–½', '0-1': '0–1', '1-0': '1–0' })[result] || '∗'
 
 function editionReader(chapter, current, language) {
   const line = [chapter.root, ...mainLine(chapter.root)]
-  const annotated = line.filter(n => n.comment || n.source)
+  const annotated = line.filter((n) => n.comment || n.source)
   const isMain = line[current.ply]?.path === current.path
-  const label = n => n.ply ? moveNumber(line[n.ply-1]) + n.move : 'Introdução'
+  const label = (n) => (n.ply ? moveNumber(line[n.ply - 1]) + n.move : 'Introdução')
   const contains = (path, child) => path === child || path.startsWith(child + '/')
-  const alternatives = node => (node.source?.lines || []).map(ref => ({
-    parent: line[ref.from], steps: resolveLine(line, ref)
-  })).filter(row => row.steps.length)
-  const origin = !isMain && annotated.find(n => alternatives(n).some(row =>
-    contains(current.path, row.steps[0].path)))
+  const alternatives = (node) =>
+    (node.source?.lines || [])
+      .map((ref) => ({
+        parent: line[ref.from],
+        steps: resolveLine(line, ref),
+      }))
+      .filter((row) => row.steps.length)
+  const origin =
+    !isMain &&
+    annotated.find((n) => alternatives(n).some((row) => contains(current.path, row.steps[0].path)))
   const anchor = origin || current
   const index = annotated.indexOf(anchor)
-  const prev = annotated.findLast(n => n.ply < anchor.ply)
-  const next = annotated.find(n => n.ply > anchor.ply)
+  const prev = annotated.findLast((n) => n.ply < anchor.ply)
+  const next = annotated.find((n) => n.ply > anchor.ply)
   const source = anchor.source
   const spanish = language === 'es' && source
   const comment = spanish ? source.es : anchor.comment
@@ -474,43 +516,62 @@ function editionReader(chapter, current, language) {
     const hint = target ? name + ' · ' + escape(label(target)) : name
     return `<button type="button" data-action="move" data-go="${direction}" data-path="${target?.path || ''}" title="${hint}" aria-label="${hint}" ${target ? '' : 'disabled'}>${icon(glyph)}</button>`
   }
-  const goBack = origin ? anchor : !isMain && line.findLast(n => !n.ply || contains(current.path,n.path))
-  const jump = goBack && `<button type="button" data-action="move" data-go="return" data-path="${goBack.path}" class="return-comment">${icon('ArrowLeft')}Voltar ${origin ? 'ao comentário' : 'à partida'} · ${escape(label(goBack))}</button>`
-  const branch = ({parent, steps}) => steps.map((move, i) => {
-    const number = moveNumber(i ? steps[i-1] : parent)
-    const san = (i === 0 || number.endsWith('.') ? number : '') + move.move
-    return `<button type="button" data-action="move" data-path="${move.path}" data-end="${steps.at(-1).path}" aria-current="${current === move}">${escape(san)}</button>`
-  }).join('')
+  const goBack = origin ? anchor : !isMain && line.findLast((n) => !n.ply || contains(current.path, n.path))
+  const jump =
+    goBack &&
+    `<button type="button" data-action="move" data-go="return" data-path="${goBack.path}" class="return-comment">${icon('ArrowLeft')}Voltar ${origin ? 'ao comentário' : 'à partida'} · ${escape(label(goBack))}</button>`
+  const branch = ({ parent, steps }) =>
+    steps
+      .map((move, i) => {
+        const number = moveNumber(i ? steps[i - 1] : parent)
+        const san = (i === 0 || number.endsWith('.') ? number : '') + move.move
+        return `<button type="button" data-action="move" data-path="${move.path}" data-end="${steps.at(-1).path}" aria-current="${current === move}">${escape(san)}</button>`
+      })
+      .join('')
   const key = [chapter.id, anchor.path, language || 'pt'].join(':')
   return `<section class="panel comment-panel edition-reader" data-key="${escape(key)}" aria-label="Comentários da partida">
     <header class="panel-heading">
       <h2>${icon('BookOpen')}${escape(chapter.tags.Annotator || 'Comentário do livro')}</h2>
-      ${source ? `<div class="edition-lang" role="group" aria-label="Idioma do comentário">
+      ${
+        source
+          ? `<div class="edition-lang" role="group" aria-label="Idioma do comentário">
         <button type="button" data-action="book-locale" data-lang="pt" aria-pressed="${!spanish}" title="Tradução em português" aria-label="Tradução em português">PT</button>
         <button type="button" data-action="book-locale" data-lang="es" aria-pressed="${Boolean(spanish)}" title="Original em espanhol" aria-label="Original em espanhol">ES</button>
-      </div>` : ''}
+      </div>`
+          : ''
+      }
     </header>
     <div class="edition-nav">
       ${step(prev, 'prev', 'ChevronLeft')}
       <div><strong>${anchor.gameEnd ? 'Fim · ' : ''}${index < 0 ? (!current.ply ? 'Posição inicial' : isMain ? escape(label(current)) : 'Variante') : escape(label(anchor))}</strong>
-      ${index < 0 ? '' : ` · ${index+1}/${annotated.length}`}${page ? ' · ' + escape(page) : ''}</div>
+      ${index < 0 ? '' : ` · ${index + 1}/${annotated.length}`}${page ? ' · ' + escape(page) : ''}</div>
       ${step(next, 'next', 'ChevronRight')}
     </div>
     ${jump || ''}
-    ${comment ? `<div class="edition-body" tabindex="0"><p class="comment-text" lang="${spanish ? 'es' : 'pt-BR'}">${escape(comment)}</p>
+    ${
+      comment
+        ? `<div class="edition-body" tabindex="0"><p class="comment-text" lang="${spanish ? 'es' : 'pt-BR'}">${escape(comment)}</p>
       ${source?.editor ? `<aside class="edition-note"><strong>Nota da edição do app</strong>${escape(source.editor)}</aside>` : ''}</div>
       <button type="button" data-action="read-full" class="read-full" hidden>${icon('BookOpen')} Ler comentário completo</button>`
-      : next ? `<button type="button" class="edition-ahead" data-action="move" data-go="jump" data-path="${next.path}">Próximo comentário · ${escape(label(next))}${icon('ArrowRight')}</button>` : '<small>Sem comentário neste lance.</small>'}
-    ${groups.length ? `<details class="edition-lines" ${origin ? 'open' : ''}>
+        : next
+          ? `<button type="button" class="edition-ahead" data-action="move" data-go="jump" data-path="${next.path}">Próximo comentário · ${escape(label(next))}${icon('ArrowRight')}</button>`
+          : '<small>Sem comentário neste lance.</small>'
+    }
+    ${
+      groups.length
+        ? `<details class="edition-lines" ${origin ? 'open' : ''}>
       <summary>Variantes deste comentário (${groups.length})</summary>
-      ${groups.map(row => '<div>' + branch(row) + '</div>').join('')}
-    </details>` : ''}
+      ${groups.map((row) => '<div>' + branch(row) + '</div>').join('')}
+    </details>`
+        : ''
+    }
   </section>`
 }
 
-
 export function studyPanel(chapter, node, language) {
-  const edition = chapter.tags?.GambitoBook === 'zurique-1953' && [chapter.root, ...mainLine(chapter.root)].some(n => n.source)
+  const edition =
+    chapter.tags?.GambitoBook === 'zurique-1953' &&
+    [chapter.root, ...mainLine(chapter.root)].some((n) => n.source)
   const progress = lines(chapter)
   return `${edition ? editionReader(chapter, node, language) : ''}
     ${notation(chapter, node.path)}

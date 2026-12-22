@@ -6,6 +6,15 @@ import { fileURLToPath } from 'node:url'
 const dist = new URL('../dist/', import.meta.url)
 const dependencies = [
   'chess.js',
+  '@supabase/supabase-js',
+  '@supabase/auth-js',
+  '@supabase/postgrest-js',
+  '@supabase/realtime-js',
+  '@supabase/phoenix',
+  '@supabase/storage-js',
+  '@supabase/functions-js',
+  'iceberg-js',
+  'tslib',
   'cm-chessboard',
   '@mliebelt/pgn-parser',
   'lucide',
@@ -15,7 +24,11 @@ const dependencies = [
 ]
 const licenseTexts = await Promise.all(
   dependencies.map(async (name) => {
-    const license = await readFile(new URL('../node_modules/' + name + '/LICENSE', import.meta.url), 'utf8')
+    const suffix = name === 'tslib' ? '.txt' : name === '@supabase/phoenix' ? '.md' : ''
+    const license = await readFile(
+      new URL('../node_modules/' + name + '/LICENSE' + suffix, import.meta.url),
+      'utf8',
+    )
     return '=== ' + name + ' ===\n' + license.trim()
   }),
 )

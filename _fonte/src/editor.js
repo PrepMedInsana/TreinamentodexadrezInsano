@@ -112,7 +112,10 @@ function allLines(root) {
   return lines.join('\n')
 }
 
-export function positionDialog(api, { exercise = false, fen = DEFAULT_FEN, existing = null } = {}) {
+export function positionDialog(
+  api,
+  { exercise = false, gameMode = false, fen = DEFAULT_FEN, existing = null } = {},
+) {
   const book = api.book()
   const current = api.currentFen()
   let cells = {},
@@ -130,7 +133,7 @@ export function positionDialog(api, { exercise = false, fen = DEFAULT_FEN, exist
     )
     .join('')
   api.showDialog(
-    existing ? 'Editar exercício' : 'Editor de posições',
+    existing ? 'Editar exercício' : gameMode ? 'Nova partida' : 'Editor de posições',
     `<form id="position-form">
     <div class="ed-grid"><div class="ed-main">
       <div class="ed-tools">${mini('reset', 'Inicial')}${mini('clear', 'Limpar')}${mini('current', 'Posição atual')}${mini('flip', 'Virar')}</div>
@@ -144,11 +147,16 @@ export function positionDialog(api, { exercise = false, fen = DEFAULT_FEN, exist
     <div class="ed-fields">
       <small>Livro · ${escape(book.title)}</small>
       <div class="import-options">
-      <label>Salvar como<select id="ed-type" ${existing ? 'disabled' : ''}><option value="chapter">Capítulo</option><option value="exercise" ${exercise ? 'selected' : ''}>Exercício</option></select></label>
+      <label>Salvar como<select id="ed-type" ${existing ? 'disabled' : ''}><option value="chapter">Capítulo</option><option value="game" ${gameMode ? 'selected' : ''}>Partida</option><option value="exercise" ${exercise ? 'selected' : ''}>Exercício</option></select></label>
       <label>Lado a jogar<select id="ed-turn"><option value="w">Brancas</option><option value="b">Pretas</option></select></label>
       </div>
       ${field('title', 'Título', existing?.title, true)}
-      <div id="ed-chapter"><label>Fase<select id="ed-category">${categories.map((c) => '<option>' + c + '</option>').join('')}</select></label>
+      <div id="ed-game">
+        <div class="import-options">${field('white', 'Brancas')}${field('black', 'Pretas')}</div>
+        <label>Resultado<select id="ed-result"><option value="*">Em aberto</option><option value="1-0">1–0 · Brancas</option><option value="0-1">0–1 · Pretas</option><option value="1/2-1/2">½–½ · Empate</option></select></label>
+        ${field('opening', 'Abertura (opcional)')}
+      </div>
+      <div id="ed-chapter"><label id="ed-phase">Fase<select id="ed-category">${categories.map((c) => '<option>' + c + '</option>').join('')}</select></label>
       <label>Comentário inicial<textarea id="ed-comment" rows="2"></textarea></label></div>
       <div id="ed-exercise">
       ${field('prompt', 'Enunciado', existing?.prompt || 'Encontre a melhor continuação.')}
@@ -198,11 +206,18 @@ export function positionDialog(api, { exercise = false, fen = DEFAULT_FEN, exist
   }
   function refreshMode() {
     const puzzle = value('type') === 'exercise'
+    const match = value('type') === 'game'
+    $('game').hidden = !match
+    $('phase').hidden = match
+    $('title').required = !match
+    $('title').placeholder = match ? 'Opcional se informar os dois jogadores' : ''
     $('chapter').hidden = puzzle
     $('exercise').hidden = !puzzle
     $('seq-label').textContent = puzzle
       ? 'Solução com respostas dos dois lados'
-      : 'Linhas iniciais (opcional)'
+      : match
+        ? 'Lances da partida e variantes'
+        : 'Linhas iniciais (opcional)'
   }
   function redraw() {
     const shown = game ? decode(game.fen()) : cells
@@ -333,7 +348,21 @@ export function positionDialog(api, { exercise = false, fen = DEFAULT_FEN, exist
         explanation: value('explanation'),
         solution: tree,
       })
-    else Object.assign(data, { category: value('category'), comment: value('comment'), moves: tree })
+    else if (value('type') === 'game') {
+      const White = value('white'),
+        Black = value('black'),
+        Opening = value('opening')
+      if (!data.title && (!White || !Black)) throw Error('Informe o título ou os nomes dos dois jogadores.')
+      data.title ||= White + ' × ' + Black
+      Object.assign(data, {
+        category: 'Partidas',
+        description: Opening,
+        comment: value('comment'),
+        moves: tree,
+        result: value('result'),
+        tags: { White: White || '?', Black: Black || '?', Opening },
+      })
+    } else Object.assign(data, { category: value('category'), comment: value('comment'), moves: tree })
     const item = readBook({ format: 'gambito-book', version: 1, title: book.title, [key]: [data] })[key][0]
     if (existing && existing.root.fen === item.root.fen && snapshot === value('sequence'))
       item.root = existing.root

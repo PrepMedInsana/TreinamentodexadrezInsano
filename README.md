@@ -1,6 +1,40 @@
-# Gambito 3 · Estudo e tática de xadrez
+# Gambito 4 · Estudo e tática de xadrez
 
-O Gambito é um PWA estático em português. Use o tabuleiro para estudar uma partida, criar variantes e resolver exercícios com defesas automáticas. Os dados ficam no navegador ou na instalação em uso. A primeira abertura exige conexão.
+[Abrir o tabuleiro](https://prepmedinsana.github.io/TreinamentodexadrezInsano/) · [Entrar e sincronizar](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#conta) · [Zurique 1953](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953)
+
+O Gambito permite estudar partidas, escrever notas, criar variantes e resolver exercícios com defesas automáticas. A primeira abertura exige conexão. A análise com Stockfish e o treino funcionam no aparelho. O login é opcional.
+
+## Começar a sincronizar
+
+1. Se já usa o app, exporte um backup JSON em cada aparelho que tenha conteúdo próprio. Abra o app com internet, feche todas as abas e janelas instaladas do Gambito e abra de novo. Preserve os dados do site.
+2. O administrador cria um usuário uma única vez em **Supabase → projeto Gambito → Authentication → Users → Add user → Create new user**. Informe um e-mail sob seu controle, escolha uma senha exclusiva do app e marque **Auto Confirm User** para a sua própria conta. O login é do Gambito. Guarde a senha em local privado.
+3. Comece no aparelho com a biblioteca mais completa. No computador, use **Conta**. No celular, toque em **Mais → Entrar e sincronizar**. No primeiro acesso à conta em cada navegador, mantenha **Incluir meus estudos locais** marcado se quiser trazer os dados que já estão ali. Para carregar só o conteúdo da conta e os exemplos iniciais, desmarque a opção.
+4. Aguarde **Sincronizado** antes de abrir o app no outro aparelho. Entre com o mesmo usuário. Em **Biblioteca → Capítulos**, use **Continuar de onde parei** para retomar a última posição salva. O livro aberto, o tema e o idioma do comentário podem variar por dispositivo.
+5. Para conferir, cadastre um exercício no computador, espere **Sincronizado** e abra **Biblioteca → Exercícios** no mesmo livro do celular. Se necessário, use **Minha conta → Sincronizar agora**.
+
+O modo sem login preserva uma biblioteca independente. A cópia inicial de uma conta neste navegador ocorre uma única vez. Alterações posteriores feitas sem login ficam na biblioteca local. Como o app mantém uma cópia offline mesmo depois de sair, use um perfil de navegador de confiança. O backup JSON contém dados pessoais de estudo. Guarde-o fora do GitHub.
+
+## Cadastrar conteúdo no livro aberto
+
+- **Biblioteca → Novo livro** cria um espaço para suas próprias partidas e exercícios. Toque no nome do livro para trocar.
+- **Partida** permite informar jogadores, resultado e abertura. Dê um título ou informe os dois jogadores. Digite os lances ou grave-os no tabuleiro. Use **Organizar → Capítulos** para corrigir os dados de uma partida.
+- **PGN** acrescenta uma ou várias partidas ao livro atual. Cada partida fica separada e preserva as variantes e os comentários importados.
+- **Exercício** parte da posição exibida. Ajuste as peças ou cole o FEN, escreva o enunciado e grave a sequência de solução com as defesas. Use **Organizar → Exercícios** para editar.
+- **Capítulo** permite criar estudos de aberturas, meio-jogo e finais. A revisão espaçada continua exclusiva de aberturas. Os erros de exercícios têm uma fila própria.
+
+## O que acontece ao salvar
+
+O navegador grava em IndexedDB. Com login, as mudanças vão para a biblioteca privada do Supabase quando há conexão. O app procura novidades ao abrir, voltar à janela e recuperar a internet, e aproximadamente a cada 30 segundos enquanto estiver em primeiro plano. Se fechar o app offline, reabra com conexão para enviar as pendências. O painel **Minha conta** informa o estado e o tamanho dos documentos da biblioteca sincronizada. O espaço inclui os textos dos documentos, sem índices, histórico interno do banco ou tráfego de rede.
+
+Os aparelhos compartilham livros, capítulos, partidas, exercícios, notas, variantes, progresso, respostas, agenda de aberturas e a última posição de cada estudo. Um editor aberto ou um treino em andamento pode adiar o recebimento de alterações. Edições compatíveis são combinadas. Notas simultâneas podem aparecer separadas por “Outra versão”. Em conflito de soluções, procure “cópia em conflito”. Quando um item excluído também tiver sido editado em outro aparelho, o app recupera o item alterado. Confira o resultado antes de excluir cópias.
+
+O GitHub Pages distribui o código, a interface, a engine e os livros públicos da instalação. A conta salva o conteúdo pessoal no Supabase sem fazer commits no GitHub. Exclusões e restaurações de backup feitas com login também se propagam. Mantenha cópias JSON periódicas.
+
+## Configuração do Supabase para manutenção
+
+O projeto desta publicação já tem as duas migrações de [_fonte/supabase/migrations](_fonte/supabase/migrations). Para uma instalação independente, em um projeto Supabase próprio, aplique os arquivos SQL na ordem dos nomes, habilite o acesso por e-mail e senha e atualize `_fonte/src/cloud-config.js` com a URL, a chave publicável e o link administrativo do seu projeto antes de compilar. Nunca coloque senhas, tokens de sessão ou uma chave de servidor no site.
+
+As tabelas ficam no esquema `gambito_private`, com políticas de acesso por usuário. As funções `gambito_pull_v1` e `gambito_push_v1` são executadas com as permissões de quem fez o login. Cada envio declara a revisão da biblioteca que foi usada para preparar as mudanças. Se outra gravação chegar primeiro, o app lê a versão mais recente antes de refazer o envio. O cache do Service Worker contém apenas os recursos estáticos da aplicação.
 
 ## [Zurique 1953 · 1ª rodada](https://prepmedinsana.github.io/TreinamentodexadrezInsano/#zurique-1953)
 
@@ -30,6 +64,9 @@ A raiz continua pronta para publicação no Pages. A pasta [`_fonte`](_fonte) co
 
 O livro vem de [livros/zurique-1953.json](livros/zurique-1953.json). A cópia para futuras compilações está em `_fonte/public/livros/`. O campo opcional `source` de um capítulo ou lance inclui `es` (texto), `page` (páginas impressas), `editor` (nota editorial opcional) e `lines` (lista opcional de referências). Cada referência indica quantos meios-lances da linha principal precedem a variante em `from` e seus lances em `san`. A árvore de jogadas é validada antes da instalação.
 
+
+<details>
+<summary>Arquivo histórico · publicação dos pacotes da versão 3</summary>
 
 ## Se você já usa o Gambito 2
 
@@ -79,11 +116,13 @@ Depois que o fluxo terminar, abra o site com internet. Para usar a nova versão,
 3. Em **Settings → Pages → Source**, escolha **Deploy from a branch**, `main` e `/(root)`. Clique em **Save**.
 4. Para atualizar, envie todos os arquivos do novo build juntos. Os nomes dos recursos incluem uma identificação da versão.
 
+</details>
+
 ## 2. Validar a instalação e o uso offline
 
 1. Abra a URL publicada em HTTPS. No computador, espere **Pronto offline** na barra lateral. No celular, abra **Mais → Backup e instalação** e confira a mensagem ao lado de **Instalar aplicativo**. Se necessário, feche e abra esse painel para ver o estado atualizado.
 2. No Chrome do computador, abra o DevTools com F12 ou ⌥⌘I no Mac. Entre em **Application → Manifest** e confira nome, modo `standalone`, ícones e URL inicial. Em **Service Workers**, verifique se `sw.js` está ativo e seu escopo corresponde à pasta do site.
-3. Em **Cache Storage**, procure o cache do Gambito. Ele contém HTML, JS, CSS, fontes, peças, fundo, manifest, ícones, livro, schema, licença e os arquivos JS e WASM do Stockfish. Para conferir a persistência, faça um lance novo e salve uma nota. Em **IndexedDB → gambito-pwa → state**, procure o registro `library`.
+3. Em **Cache Storage**, procure o cache do Gambito. Ele contém HTML, JS, CSS, fontes, peças, fundo, manifest, ícones, livro, schema, licença e os arquivos JS e WASM do Stockfish. Para conferir a persistência, faça um lance novo e salve uma nota. Em **IndexedDB → gambito-pwa → state**, procure o registro `library` ou `library:<id>` para o perfil da conta.
 4. Em **Network**, escolha **Offline** e recarregue a página normalmente. Teste um lance, abra a nota, ligue o Stockfish e aguarde as linhas de análise. Resolva também um exercício. Volte para **No throttling**. No celular, faça o mesmo com o modo avião depois de concluir a primeira abertura dentro do app instalado.
 5. Se houver erro 404, verifique a URL em **Settings → Pages**, o resultado de **Actions** e o nível das pastas. Se o app parecer desatualizado, abra com conexão, feche todas as janelas e abra novamente. Evite apagar os dados do site sem um backup recente.
 
@@ -96,13 +135,13 @@ Depois que o fluxo terminar, abra o site com internet. Para usar a nova versão,
 | Windows, Linux ou macOS | No Chrome, clique no ícone de instalação da barra de endereço ou use **⋮ → Transmitir, salvar e compartilhar → Instalar esta página como um app**. Confirme. |
 | Mac com macOS Sonoma 14 ou posterior | No Safari, use **Arquivo → Adicionar ao Dock → Adicionar**. |
 
-O botão **Instalar app** mostra o convite de instalação quando o navegador permite. Caso contrário, abre as instruções. Para o primeiro uso instalado, mantenha a internet ligada até carregar o tabuleiro. Dependendo do sistema, o app instalado pode ter armazenamento separado do navegador. Use o backup para transferir os registros.
+O botão **Instalar app** mostra o convite de instalação quando o navegador permite. Caso contrário, abre as instruções. Para o primeiro uso instalado, mantenha a internet ligada até carregar o tabuleiro. Dependendo do sistema, o app instalado pode ter armazenamento separado do navegador. Entre com a mesma conta ou use o backup para transferir os registros.
 
 ## 3. Usar os modos de treino
 
 ### Biblioteca e criação de conteúdo
 
-- **Biblioteca → Novo livro** cria um livro local vazio com título, autor e descrição. Para trocar de livro, toque no título do livro aberto dentro da biblioteca.
+- **Biblioteca → Novo livro** cria um livro vazio com título, autor e descrição. Para trocar de livro, toque no título do livro aberto dentro da biblioteca.
 - Na lista **Capítulos**, use **+ Capítulo**. Em **Exercícios**, use **+ Exercício**. O novo item entra no livro aberto. Outra opção é **Importar**, com o destino desejado.
 - **Organizar** permite editar, mudar a ordem e excluir livros, capítulos e exercícios. Selecione a lista no alto do painel. As setas mudam a ordem. A biblioteca de estudo mostra os capítulos agrupados por fase. A ordem geral também define a sequência no PGN do livro.
 - Para editar um comentário editorial, selecione a posição no capítulo, abra **Biblioteca → Organizar → Capítulos** e use o lápis do capítulo atual. No caso de outro capítulo, a edição se refere à posição inicial. O campo **Meios-lances ao abrir** define a posição de entrada, contada a partir do início da linha principal. As notas pessoais ficam em **Minha nota**.
@@ -188,11 +227,11 @@ No celular, **Mais** reúne editor de posições, importação, backup, tema e i
 1. No aparelho de origem, abra **Backup → Exportar backup (.json)** ou **Mais → Backup e instalação → Exportar backup (.json)**. Salve o arquivo em local privado.
 2. Transfira o JSON para o aparelho de destino. Se já houver dados nele, exporte-os antes de continuar.
 3. No destino, abra **Importar backup (.json)**, escolha o arquivo, clique em **Validar backup** e confira o número de livros. Só então confirme **Restaurar agora**.
-4. A restauração **substitui toda a biblioteca local**. Não há mesclagem nem sincronização automática. Confira uma nota, uma variante e os números do painel antes de excluir qualquer cópia.
+4. A restauração **substitui toda a biblioteca local**. Se você estiver conectado a uma conta, a restauração será sincronizada com os outros aparelhos. Confira uma nota, uma variante e os números do painel antes de excluir qualquer cópia.
 
 O formato de backup é `gambito-backup`, versão 1, com `exportedAt` e `data` contendo `books` e `preferences`. Inclui as notas, identificação dos ramos pessoais, estatísticas, histórico, acessos, datas, progresso, agenda de aberturas por cor, livros vazios, tema e livro selecionado. A sessão interativa é reiniciada ao reabrir. Backups antigos sem histórico preservam os contadores disponíveis, sem recriar eventos ou datas ausentes. Erros ou soluções vistas no histórico agregado antigo entram na fila até a próxima resolução limpa.
 
-O navegador guarda os dados em IndexedDB, com armazenamento local alternativo se a abertura do banco falhar. O cache offline é separado. Limpar os dados do site, remover o perfil ou usar navegação privada pode levar à perda de registros. Não há conta, servidor de sincronização ou recuperação por e-mail.
+O navegador guarda os dados em IndexedDB, com armazenamento local alternativo se a abertura do banco falhar. O cache offline é separado. Limpar os dados do site, remover o perfil ou usar navegação privada pode levar à perda de registros. Se houver pendências, aguarde a sincronização e mantenha uma cópia de segurança antes de alterar a instalação.
 
 
 ## 5. Schema JSON oficial do livro
@@ -251,9 +290,14 @@ O contrato completo está em [examples/Gambito-Livro.schema.json](_fonte/example
 
 ## 6. Estrutura do projeto e testes locais
 
+Caminhos relativos a `_fonte/`. O README fica na raiz deste repositório.
+
 | Caminho | Função |
 | --- | --- |
-| `.github/workflows/deploy.yml` | Publicação em push para main ou execução manual |
+| `src/account.js`, `src/cloud-client.js`, `src/cloud-config.js` | Acesso, sessão e configuração pública |
+| `src/sync.js`, `src/sync-model.js` | Fila de envio, revisões, reconciliação e tratamento de conflitos |
+| `supabase/migrations/` | Esquema, políticas de acesso e funções do PostgreSQL |
+| `tests/postgres.mjs`, `tests/postgres.test.js`, `tests/sync-model.test.js`, `tests/cloud.mjs` | Isolamento de contas, concorrência e testes entre dispositivos |
 | `index.html`, `vite.config.js` | Entrada da SPA e base relativa `./` |
 | `package.json`, `package-lock.json`, `.gitignore` | Scripts, versões das dependências e exclusões |
 | `public/manifest.json` | Nome, modo standalone, escopo e entrada relativos |
@@ -283,7 +327,7 @@ npm run preview -- --host 127.0.0.1
 
 Abra o endereço exibido no terminal, normalmente `http://127.0.0.1:4173/`. O Service Worker só é registrado no build. Abrir `index.html` por duplo clique não fornece o servidor necessário. Se preferir testar a pasta já compilada, extraia o ZIP de publicação e rode `python -m http.server 8080 --bind 127.0.0.1` nela. Abra `http://127.0.0.1:8080/`.
 
-Para o teste automatizado de navegador, depois de `npm run build`, execute `npx playwright-core install chromium` e `npm run test:browser`. Os testes iniciam servidores temporários nas portas 4175 e 4176 e usam perfis isolados. O segundo testa inclusive o Stockfish offline e a restauração da agenda. Se já tiver um Chromium compatível, a variável de ambiente `GAMBITO_CHROMIUM` pode apontar para o executável.
+Para o teste automatizado de navegador, depois de `npm run build`, execute `npx playwright-core install chromium` e `npm run test:browser`. Os testes iniciam servidores temporários nas portas 4175, 4176 e 4192 e usam perfis isolados. O segundo testa o Stockfish offline e a restauração da agenda. O terceiro simula a autenticação, intercepta as chamadas ao Supabase e executa as migrações em PostgreSQL local com PGlite. Se já tiver um Chromium compatível, a variável de ambiente `GAMBITO_CHROMIUM` pode apontar para o executável.
 
 O JavaScript e os recursos da interface são empacotados localmente. O Service Worker calcula a versão a partir do conteúdo dos arquivos gerados e remove apenas caches antigos do Gambito dentro do mesmo escopo. O modo offline permite treinar e editar dados já presentes. Um novo dispositivo precisa acessar a publicação com rede pelo menos uma vez.
 

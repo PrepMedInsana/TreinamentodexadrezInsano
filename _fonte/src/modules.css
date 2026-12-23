@@ -905,3 +905,47 @@ dialog:has(#position-form) {
     font-size: 15px;
   }
 }
+
+.guide-pickers {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 7px;
+  margin-top: 8px;
+}
+.guide-pickers select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 6px;
+  background: var(--surface);
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+.guide-title {
+  margin: 7px 0;
+  font-weight: 760;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.guide-branches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 9px;
+  gap: 5px;
+  color: var(--accent);
+}
+.guide-branches .notation-move {
+  background: var(--accent-soft);
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.guide-branches .notation-move:hover {
+  background: var(--wash-hover);
+}

@@ -48,7 +48,7 @@ import {
   X,
   Zap,
 } from 'lucide'
-import { mainLine, moveNumber, resolveLine } from './chess-data.js'
+import { mainLine, moveNumber, resolveLine, pathNodes } from './chess-data.js'
 
 const icons = {
   Cloud,
@@ -382,7 +382,7 @@ function moveButton(node, selected) {
     '">' +
     escape(node.move) +
     (flags ? '<span class="nag">' + escape(flags) + '</span>' : '') +
-    (node.source ? '<span class="book-dot" title="Comentário do livro"></span>' : '') +
+    (node.source || node.comment ? '<span class="book-dot" title="Comentário do livro"></span>' : '') +
     (node.personal ? icon('GitBranch', 'personal-move-icon') : '') +
     (node.note ? '<span class="move-note-dot" title="Tem uma nota pessoal"></span>' : '') +
     '</button>'
@@ -568,15 +568,100 @@ function editionReader(chapter, current, language) {
   </section>`
 }
 
+// A guide follows the printed reading order, which can leave and rejoin a variation.
+// Only paths that still resolve to moves in this chapter are offered for navigation.
+function guidedReader(chapter, current, language) {
+  if (!chapter.tags?.GambitoGuide) return ''
+  let entries
+  try {
+    entries = JSON.parse(chapter.tags.GambitoGuide)
+  } catch {
+    return ''
+  }
+  if (!Array.isArray(entries)) return ''
+  const name = (parent, move) => moveNumber(parent) + move.move
+  const stops = []
+  for (const row of entries.slice(0, 2500)) {
+    if (!Array.isArray(row)) continue
+    const [path, page, title, diagram] = row
+    if (typeof path !== 'string' || !path || path.length > 3600 ||
+        typeof page !== 'string' || typeof title !== 'string') continue
+    const steps = pathNodes(chapter.root, path)
+    const move = steps.at(-1)
+    if (!move || move.path !== path) continue
+    const san = name(steps.at(-2) || chapter.root, move)
+    stops.push({ path, page, title, diagram, san })
+  }
+  if (!stops.length) return ''
+  const index = stops.findIndex((s) => s.path === current.path)
+  const here = stops[index]
+  let previous = stops[index - 1]
+  let next = stops[index + 1]
+  if (!here) {
+    previous = next = undefined
+    for (const stop of stops) {
+      if (current.path.startsWith(stop.path + '/') && (!previous || previous.path.length < stop.path.length))
+        previous = stop
+      if ((!current.path || stop.path.startsWith(current.path + '/')) && (!next || next.path.length > stop.path.length))
+        next = stop
+    }
+    if (!next && previous) next = stops[stops.indexOf(previous) + 1]
+  }
+  const buttonTo = (stop, direction, glyph) =>
+    `<button type="button" data-action="move" data-go="jump" ${stop ? 'data-path="' + escape(stop.path) + '"' : 'disabled'}
+      aria-label="${direction} na leitura"${stop ? ' title="' + escape(stop.title || stop.san) + '"' : ''}>${icon(glyph)}</button>`
+  const picker = (items, label, diagrams) => items.length
+    ? `<select data-guide-select aria-label="${label}"><option value="">${label} (${items.length})</option>
+      ${items.map((s) => `<option value="${escape(s.path)}">${s === here ? '✓ ' : ''}p. ${escape(s.page)} · ${escape(diagrams ? s.san : s.title)}</option>`).join('')}</select>`
+    : ''
+  const [translated, original] = (current.comment || '').split('\n\nOriginal em inglês\n')
+  const english = Boolean(original && language === 'en')
+  const comment = english ? original : translated
+  const parent = pathNodes(chapter.root, current.path).at(-2) || chapter.root
+  const label = current.ply ? name(parent, current) : 'Posição inicial'
+  const key = [chapter.id, current.path, language || 'pt'].join(':')
+  const continuations = current.children.filter((n) => !n.personal)
+  return `<section class="panel comment-panel edition-reader" data-key="${escape(key)}" aria-label="Leitura guiada">
+    <header class="panel-heading">
+      <h2>${icon('BookOpen')}${escape(chapter.tags.Annotator || 'Comentário do livro')}</h2>
+      ${original ? `<div class="edition-lang" role="group" aria-label="Idioma do comentário">
+        <button type="button" data-action="book-locale" data-lang="pt" aria-pressed="${!english}" aria-label="Tradução em português">PT</button>
+        <button type="button" data-action="book-locale" data-lang="en" aria-pressed="${english}" aria-label="Original em inglês">EN</button>
+      </div>` : ''}
+    </header>
+    <div class="guide-pickers">
+      ${picker(stops.filter((s) => s.title), 'Índice', false)}
+      ${picker(stops.filter((s) => s.diagram), 'Diagramas', true)}
+    </div>
+    <div class="edition-nav">
+      ${buttonTo(previous, 'Voltar', 'ChevronLeft')}
+      <div><strong>${escape(label)}</strong>${here ? ' · ' + (index + 1) + '/' + stops.length + ' · p. ' + escape(here.page) : ''}</div>
+      ${buttonTo(next, 'Avançar', 'ChevronRight')}
+    </div>
+    ${here?.title ? '<div class="guide-title">' + escape(here.title) + '</div>' : ''}
+    ${comment
+      ? `<div class="edition-body" tabindex="0"><p class="comment-text" lang="${english ? 'en' : 'pt-BR'}">${escape(comment)}</p></div>
+        <button type="button" data-action="read-full" class="read-full" hidden>${icon('BookOpen')} Ler comentário completo</button>`
+      : next
+        ? `<button type="button" class="edition-ahead" data-action="move" data-go="jump" data-path="${escape(next.path)}">Continuar leitura · ${escape(next.san)}${icon('ArrowRight')}</button>`
+        : '<small>Sem comentário neste lance.</small>'}
+    ${continuations.length > 1 ? `<div class="guide-branches" role="group" aria-label="Continuações do livro">
+      ${icon('GitBranch')}${continuations.map((n) => moveButton(n, current.path)).join('')}
+    </div>` : ''}
+  </section>`
+}
+
+
 export function studyPanel(chapter, node, language) {
+  const guide = guidedReader(chapter, node, language)
   const edition =
     chapter.tags?.GambitoBook === 'zurique-1953' &&
     [chapter.root, ...mainLine(chapter.root)].some((n) => n.source)
   const progress = lines(chapter)
-  return `${edition ? editionReader(chapter, node, language) : ''}
+  return `${guide || (edition ? editionReader(chapter, node, language) : '')}
     ${notation(chapter, node.path)}
     <div class="comment-stack">
-      ${edition ? '' : bookComment('Comentário do livro', node.comment || (!node.ply && chapter.description), 'Sem comentário neste lance.')}
+      ${guide || edition ? '' : bookComment('Comentário do livro', node.comment || (!node.ply && chapter.description), 'Sem comentário neste lance.')}
       ${privateComment(node.note)}
     </div>
     <div class="study-action">

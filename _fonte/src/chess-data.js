@@ -581,7 +581,7 @@ export function exportPgn(chapter) {
     }),
   )
   for (const [key, value] of Object.entries(chapter.tags)) {
-    if (!['FEN', 'SetUp', 'Result'].includes(key)) headers.set(key, value)
+    if (!['FEN', 'SetUp', 'Result', 'GambitoGuide'].includes(key)) headers.set(key, value)
   }
   headers.set('GambitoCategory', chapter.category ?? 'Aberturas')
   if (chapter.root.fen !== DEFAULT_FEN) {
@@ -666,7 +666,7 @@ export function readBackup(raw) {
     bookId: books.some((book) => book.id === prefs?.bookId) ? prefs.bookId : books[0].id,
     theme: prefs?.theme === 'light' ? 'light' : 'dark',
     ...(prefs?.zurichInstalled === true && { zurichInstalled: true }),
-    ...(prefs?.bookLanguage === 'es' && { bookLanguage: 'es' }),
+    ...(['es', 'en'].includes(prefs?.bookLanguage) && { bookLanguage: prefs.bookLanguage }),
   }
   return { books, preferences }
 }

@@ -446,6 +446,19 @@ function nextExercise() {
   if (next) selectItem(next.id)
 }
 
+function showStudyMove(path, end, go) {
+  if (mode !== 'study' || !chapter() || !getNode(chapter().root, path)) return
+  cursor = path
+  forward = end ?? cursor
+  render()
+  if (go === 'diagram' || go === 'jump') {
+    const panel = $('.analysis')
+    if (panel.scrollHeight > panel.clientHeight) panel.scrollTop = 0
+    if ($('#board').getBoundingClientRect().top < 0) window.scrollTo(0, 0)
+  }
+  trackStudy()
+}
+
 function navigate(action) {
   if (lab.session) return
   const current = content()
@@ -1144,21 +1157,11 @@ function requireDialogAction(action, trigger) {
     },
     'book-locale': async () => {
       await save((latest) => {
-        latest.preferences.bookLanguage = trigger.dataset.lang === 'es' ? 'es' : 'pt'
+        latest.preferences.bookLanguage = ['es', 'en'].includes(trigger.dataset.lang) ? trigger.dataset.lang : 'pt'
       })
       render()
     },
-    move: () => {
-      cursor = trigger.dataset.path
-      forward = trigger.dataset.end ?? cursor
-      render()
-      if (trigger.dataset.go === 'diagram' || trigger.dataset.go === 'jump') {
-        const panel = $('.analysis')
-        if (panel.scrollHeight > panel.clientHeight) panel.scrollTop = 0
-        if ($('#board').getBoundingClientRect().top < 0) window.scrollTo(0, 0)
-      }
-      trackStudy()
-    },
+    move: () => showStudyMove(trigger.dataset.path, trigger.dataset.end, trigger.dataset.go),
     review: () => {
       attempt.review = Number(trigger.dataset.index)
       render()
@@ -1204,6 +1207,8 @@ app.addEventListener('click', (event) => {
 
 app.addEventListener('change', (event) => {
   if (event.target.matches('[data-filter]')) applyFilter(event.target.checked)
+  if (event.target.matches('[data-guide-select]') && event.target.value)
+    showStudyMove(event.target.value, undefined, 'jump')
 })
 
 dialog.addEventListener('input', (event) => {
